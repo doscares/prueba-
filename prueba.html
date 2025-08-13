@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Space Invaders Básico</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: black;
+            overflow: hidden;
+        }
+        canvas {
+            display: block;
+            margin: 0 auto;
+            background-color: #111;
+        }
+        #gameOver {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            color: white;
+            font-size: 48px;
+            transform: translate(-50%, -50%);
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="gameCanvas"></canvas>
+    <div id="gameOver">¡GAME OVER!</div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = 800;
+        canvas.height = 600;
+
+        const playerWidth = 50;
+        const playerHeight = 20;
+        const enemyWidth = 40;
+        const enemyHeight = 20;
+        const bulletWidth = 5;
+        const bulletHeight = 15;
+        
+        let playerX = canvas.width / 2 - playerWidth / 2;
+        let playerY = canvas.height - playerHeight - 10;
+        let playerSpeed = 5;
+
+        let bullets = [];
+        let enemies = [];
+        let enemySpeed = 2;
+        let enemyDirection = 1;
+        let isGameOver = false;
+
+        const gameOverElement = document.getElementById('gameOver');
+
+        // Enemigos
+        function createEnemies() {
+            for (let i = 0; i < 5; i++) {
+                for (let j = 0; j < 5; j++) {
+                    enemies.push({
+                        x: i * (enemyWidth + 10) + 50,
+                        y: j * (enemyHeight + 10) + 50,
+                        width: enemyWidth,
+                        height: enemyHeight
+                    });
+                }
+            }
+        }
+
+        // Dibuja al jugador
+        function drawPlayer() {
+            ctx.fillStyle = '#00ff00';
+            ctx.fillRect(playerX, playerY, playerWidth, playerHeight);
+        }
+
+        // Dibuja las balas
+        function drawBullets() {
+            ctx.fillStyle = '#ff0000';
+            for (let i = 0; i < bullets.length; i++) {
+                const bullet = bullets[i];
+                ctx.fillRect(bullet.x, bullet.y, bulletWidth, bulletHeight);
+            }
+        }
+
+        // Dibuja los enemigos
+        function drawEnemies() {
+            ctx.fillStyle = '#ffcc00';
+            for (let i = 0; i < enemies.length; i++) {
+                const enemy = enemies[i];
+                ctx.fillRect(enemy.x, enemy.y, enemy.width, enemy.height);
+            }
+        }
+
+        // Movimiento de los enemigos
+        function moveEnemies() {
+            let hitBoundary = false;
+            for (let i = 0; i < enemies.length; i++) {
+                const enemy = enemies[i];
+                enemy.x += enemySpeed * enemyDirection;
+                if (enemy.x + enemy.width > canvas.width || enemy.x < 0) {
+                    hitBoundary = true;
+                }
+            }
+            if (hitBoundary) {
+                enemyDirection *= -1;
+                for (let i = 0; i < enemies.length; i++) {
+                    enemies[i].y += 20;
+                }
+            }
+        }
+
+        // Disparar balas
+        function shootBullet() {
+            if (!isGameOver) {
+                bullets.push({
+                    x: playerX + playerWidth / 2 - bulletWidth / 2,
+                    y: playerY,
+                });
+            }
+        }
+
+        // Mover las balas
+        function moveBullets() {
+            for (let i = 0; i < bullets.length; i++) {
+                bullets[i].y -= 5;
+                // Eliminar balas fuera de la pantalla
+                if (bullets[i].y < 0) {
+                    bullets.splice(i, 1);
+                    i--;
+                }
+            }
+        }
+
+        // Colisiones
+        function checkCollisions() {
+            for (let i = 0; i < bullets.length; i++) {
+                for (let j = 0; j < enemies.length; j++) {
+                    const bullet = bullets[i];
+                    const enemy = enemies[j];
+                    if (bullet.x < enemy.x + enemy.width && bullet.x + bulletWidth > enemy.x && bullet.y < enemy.y + enemy.height && bullet.y + bulletHeight > enemy.y) {
+                        // Eliminar la bala y el enemigo
+                        bullets.splice(i, 1);
+                        enemies.splice(j, 1);
+                        i--;
+                        break;
+                    }
+                }
+            }
+
+            if (enemies.some(enemy => enemy.y + enemyHeight > playerY)) {
+                gameOver();
+            }
+        }
+
+        // Fin del juego
+        function gameOver() {
+            isGameOver = true;
+            gameOverElement.style.display = 'block';
+        }
+
+        // Control del jugador
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'ArrowLeft' && playerX > 0) {
+                playerX -= playerSpeed;
+            } else if (event.key === 'ArrowRight' && playerX + playerWidth < canvas.width) {
+                playerX += playerSpeed;
+            } else if (event.key === ' ' && !isGameOver) {
+                shootBullet();
+            }
+        });
+
+        // Función principal de animación
+        function update() {
+            if (isGameOver) return;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            moveEnemies();
+            moveBullets();
+            checkCollisions();
+
+            drawPlayer();
+            drawEnemies();
+            drawBullets();
+
+            requestAnimationFrame(update);
+        }
+
+        createEnemies();
+        update();
+    </script>
+
+</body>
+</html>
